@@ -40,12 +40,15 @@ button.paused .dancer { animation-play-state: paused }
 @keyframes spin { to { transform:rotate(360deg) } }
 @keyframes meter { to { transform:scaleY(1) } }
 @media(prefers-reduced-motion:reduce) { #music .disc,#music .meter i { animation:none } }
+.song-player { position:fixed; top:max(.75rem,env(safe-area-inset-top)); right:.75rem; width:clamp(200px,17vw,300px); height:200px; overflow:hidden; border-radius:12px; box-shadow:0 2px 14px #34291e40; }
+.song-player iframe { display:block; border:0 }
+@media(max-height:490px) { .song-player { width:200px; right:.4rem; top:.4rem } }
 </style>
 </head>
 <body>
 <main aria-label="Sudrit and Purnika dancing by Phewa Lake"><button class="couple" aria-label="Pause dance"><span class="dancer"></span></button></main>
-<button id="music" type="button" aria-label="Play Jhim Jhim Sanu" aria-pressed="false"><span class="disc" aria-hidden="true"></span><span class="track"><strong>Jhim Jhim Sanu</strong><small>Play music</small></span><span class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
-<audio id="song" loop preload="metadata" src="https://upload.wikimedia.org/wikipedia/commons/transcoded/4/41/Jhim_Jhim_sanu_%28solo_male%29.ogg/Jhim_Jhim_sanu_%28solo_male%29.ogg.mp3"></audio>
+<button id="music" type="button" aria-label="Play Baby Baby" aria-pressed="false"><span class="disc" aria-hidden="true"></span><span class="track"><strong>Baby Baby</strong><small>Play music</small></span><span class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
+<aside class="song-player" aria-label="Baby Baby on YouTube"><div id="short"></div></aside>
 <script>const dancer = document.querySelector('button');
 function setPaused(paused) {
   dancer.classList.toggle('paused', paused);
@@ -54,29 +57,59 @@ function setPaused(paused) {
 setPaused(matchMedia('(prefers-reduced-motion: reduce)').matches);
 dancer.addEventListener('click', () => setPaused(!dancer.classList.contains('paused')));
 
-const song = document.querySelector('#song');
 const music = document.querySelector('#music');
-function showPlaying(playing) {
+const label = music.querySelector('small');
+const videoId = 'JQ82XxlH1zA';
+let player;
+let ready = false;
+let unavailable = false;
+function updateSound(playing) {
   music.setAttribute('aria-pressed', String(playing));
-  music.setAttribute('aria-label', (playing ? 'Pause' : 'Play') + ' Jhim Jhim Sanu');
-  music.querySelector('small').textContent = playing ? 'Pause music' : 'Play music';
+  music.setAttribute('aria-label', (playing ? 'Pause' : 'Play') + ' Baby Baby');
+  label.textContent = playing ? 'Pause music' : 'Play music';
 }
-function playSong() {
-  song.play().catch(() => showPlaying(false));
+function showFallback() {
+  unavailable = true;
+  updateSound(false);
+  label.textContent = 'Open on YouTube';
+  music.setAttribute('aria-label', 'Open Baby Baby on YouTube');
 }
-song.volume = 0.65;
-song.addEventListener('playing', () => showPlaying(true));
-song.addEventListener('pause', () => showPlaying(false));
-song.addEventListener('error', () => {
-  showPlaying(false);
-  music.querySelector('small').textContent = 'Retry music';
-});
+const startupTimeout = setTimeout(showFallback, 15000);
+window.onYouTubeIframeAPIReady = () => {
+  player = new YT.Player('short', {
+    videoId,
+    width: '100%', height: '100%',
+    playerVars: { autoplay: 1, playsinline: 1, loop: 1, playlist: videoId, origin: location.origin },
+    events: {
+      onReady(event) {
+        clearTimeout(startupTimeout);
+        unavailable = false;
+        ready = true;
+        updateSound(false);
+        event.target.setVolume(65);
+        event.target.playVideo();
+      },
+      onStateChange(event) { if (!unavailable) updateSound(event.data === YT.PlayerState.PLAYING); },
+      onAutoplayBlocked() { updateSound(false); },
+      onError() { clearTimeout(startupTimeout); showFallback(); }
+    }
+  });
+};
 music.addEventListener('click', () => {
-  if (song.error) song.load();
-  if (song.paused) playSong();
-  else song.pause();
+  if (unavailable) {
+    window.open('https://www.youtube.com/shorts/' + videoId, '_blank', 'noopener');
+  } else if (!ready) {
+    label.textContent = 'Loading music…';
+  } else if (player.getPlayerState() === YT.PlayerState.PLAYING) {
+    player.pauseVideo();
+  } else {
+    player.playVideo();
+  }
 });
-playSong();
+const api = document.createElement('script');
+api.src = 'https://www.youtube.com/iframe_api';
+api.onerror = showFallback;
+document.head.append(api);
 </script>
 </body>
 </html>
