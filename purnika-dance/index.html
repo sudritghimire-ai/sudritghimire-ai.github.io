@@ -40,15 +40,12 @@ button.paused .dancer { animation-play-state: paused }
 @keyframes spin { to { transform:rotate(360deg) } }
 @keyframes meter { to { transform:scaleY(1) } }
 @media(prefers-reduced-motion:reduce) { #music .disc,#music .meter i { animation:none } }
-.song-player { position:fixed; top:max(.75rem,env(safe-area-inset-top)); right:.75rem; width:clamp(200px,17vw,300px); height:200px; overflow:hidden; border-radius:12px; box-shadow:0 2px 14px #34291e40; }
-.song-player iframe { display:block; border:0 }
-@media(max-height:490px) { .song-player { width:200px; right:.4rem; top:.4rem } }
 </style>
 </head>
 <body>
 <main aria-label="Sudrit and Purnika dancing by Phewa Lake"><button class="couple" aria-label="Pause dance"><span class="dancer"></span></button></main>
 <button id="music" type="button" aria-label="Play Baby Baby" aria-pressed="false"><span class="disc" aria-hidden="true"></span><span class="track"><strong>Baby Baby</strong><small>Play music</small></span><span class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
-<aside class="song-player" aria-label="Baby Baby on YouTube"><div id="short"></div></aside>
+<div class="song-player" hidden inert aria-hidden="true"><div id="short"></div></div>
 <script>const dancer = document.querySelector('button');
 function setPaused(paused) {
   dancer.classList.toggle('paused', paused);
