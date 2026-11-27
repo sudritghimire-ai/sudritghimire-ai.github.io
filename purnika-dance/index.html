@@ -23,7 +23,7 @@ button:focus-visible { outline:3px solid #fff; outline-offset:5px }
   87.5% { background-position: 100% 100% }
 }
 @keyframes sway { from { transform: translateX(-2%) rotate(-1deg) } to { transform: translateX(2%) rotate(1deg) } }
-button.paused .dancer { animation-play-state: paused }
+.paused .dancer { animation-play-state: paused }
 
 #music { position:fixed; left:50%; bottom:max(1rem,env(safe-area-inset-bottom)); transform:translateX(-50%); display:flex; gap:.85rem; align-items:center; padding:.65rem 1.2rem .65rem .7rem; border:1px solid #fff6; border-radius:3rem; background:#282322e8; color:#fff9e9; box-shadow:0 4px 20px #251b1d35; text-align:left }
 .disc { display:block; width:2.65rem; height:2.65rem; border-radius:50%; background:radial-gradient(circle,#201c19 6%,#faca79 8% 26%,transparent 28%),repeating-radial-gradient(circle,transparent 0 2px,#ffffff18 3px 4px),conic-gradient(#352d31,#8c6d68,#272329,#948070,#352d31); animation:spin 3s linear infinite paused }
@@ -40,30 +40,29 @@ button.paused .dancer { animation-play-state: paused }
 @keyframes spin { to { transform:rotate(360deg) } }
 @keyframes meter { to { transform:scaleY(1) } }
 @media(prefers-reduced-motion:reduce) { #music .disc,#music .meter i { animation:none } }
+
+.cue { position:absolute; bottom:calc(100% + 5px); left:50%; transform:translateX(-50%); color:white; text-shadow:0 1px 4px #28170e; font: bold 1.8rem/1 system-ui; pointer-events:none }
+#music.started .cue { display:none }
 </style>
 </head>
 <body>
-<main aria-label="Sudrit and Purnika dancing by Phewa Lake"><button class="couple" aria-label="Pause dance"><span class="dancer"></span></button></main>
-<button id="music" type="button" aria-label="Play Baby Baby" aria-pressed="false"><span class="disc" aria-hidden="true"></span><span class="track"><strong>Baby Baby</strong><small>Play music</small></span><span class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
+<main aria-label="Sudrit and Purnika dancing by Phewa Lake"><div class="couple paused"><span class="dancer"></span></div></main>
+<button id="music" type="button" aria-label="Play dance and music" aria-pressed="false"><span class="cue" aria-hidden="true">↓</span><span class="disc" aria-hidden="true"></span><span class="track"><strong>Baby Baby</strong><small>Play dance &amp; music</small></span><span class="meter" aria-hidden="true"><i></i><i></i><i></i><i></i></span></button>
 <div class="song-player" hidden inert aria-hidden="true"><div id="short"></div></div>
-<script>const dancer = document.querySelector('button');
-function setPaused(paused) {
-  dancer.classList.toggle('paused', paused);
-  dancer.setAttribute('aria-label', paused ? 'Play dance' : 'Pause dance');
-}
-setPaused(matchMedia('(prefers-reduced-motion: reduce)').matches);
-dancer.addEventListener('click', () => setPaused(!dancer.classList.contains('paused')));
-
+<script>const dancer = document.querySelector('.couple');
 const music = document.querySelector('#music');
 const label = music.querySelector('small');
 const videoId = 'JQ82XxlH1zA';
 let player;
 let ready = false;
+let requested = false;
 let unavailable = false;
 function updateSound(playing) {
+  dancer.classList.toggle('paused', !playing);
+  if (playing) music.classList.add('started');
   music.setAttribute('aria-pressed', String(playing));
-  music.setAttribute('aria-label', (playing ? 'Pause' : 'Play') + ' Baby Baby');
-  label.textContent = playing ? 'Pause music' : 'Play music';
+  music.setAttribute('aria-label', (playing ? 'Pause' : 'Play') + ' dance and music');
+  label.textContent = playing ? 'Pause dance & music' : 'Play dance & music';
 }
 function showFallback() {
   unavailable = true;
@@ -76,7 +75,7 @@ window.onYouTubeIframeAPIReady = () => {
   player = new YT.Player('short', {
     videoId,
     width: '100%', height: '100%',
-    playerVars: { autoplay: 1, playsinline: 1, loop: 1, playlist: videoId, origin: location.origin },
+    playerVars: { autoplay: 0, playsinline: 1, loop: 1, playlist: videoId, origin: location.origin },
     events: {
       onReady(event) {
         clearTimeout(startupTimeout);
@@ -84,9 +83,9 @@ window.onYouTubeIframeAPIReady = () => {
         ready = true;
         updateSound(false);
         event.target.setVolume(65);
-        event.target.playVideo();
+        if (requested) event.target.playVideo();
       },
-      onStateChange(event) { if (!unavailable) updateSound(event.data === YT.PlayerState.PLAYING); },
+      onStateChange(event) { if (!unavailable) updateSound(requested && event.data === YT.PlayerState.PLAYING); },
       onAutoplayBlocked() { updateSound(false); },
       onError() { clearTimeout(startupTimeout); showFallback(); }
     }
@@ -96,10 +95,13 @@ music.addEventListener('click', () => {
   if (unavailable) {
     window.open('https://www.youtube.com/shorts/' + videoId, '_blank', 'noopener');
   } else if (!ready) {
+    requested = true;
     label.textContent = 'Loading music…';
   } else if (player.getPlayerState() === YT.PlayerState.PLAYING) {
+    requested = false;
     player.pauseVideo();
   } else {
+    requested = true;
     player.playVideo();
   }
 });
