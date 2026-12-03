@@ -1,10 +1,7 @@
 const canvas=document.querySelector('canvas'), c=canvas.getContext('2d');
-const button=document.querySelector('button'), caption=document.querySelector('output'), bar=document.querySelector('progress');
-const sound=document.querySelector('#sound'), musicStatus=document.querySelector('#music-status');
+const play=document.querySelector('#play'),stop=document.querySelector('#stop'),music=document.querySelector('#music');
 const songStart=120;
-let player,ready=false,silent=false,imagesReady=false;
-sound.disabled=true;
-sound.onclick=()=>{const muted=!player.isMuted();if(muted)player.mute();else player.unMute();sound.textContent=muted?'Unmute':'Mute';sound.setAttribute('aria-pressed',String(muted))};
+let player,attempt=0,waitTimer,silent=false;
 const assets={}, duration=42;
 let time=0, previous=0, running=false, request=0;
 function ease(start,end){let p=Math.min(1,Math.max(0,(time-start)/(end-start)));return p*p*(3-2*p)}
@@ -83,34 +80,31 @@ function render(){
  }
  c.restore();
 
- const line=time>=37.4?'He closes his eyes and smiles.':time>=19?'Someday, by the sea.':time>=12?'He smiles.':time<2.65?'She’s writing when he reaches the door.':'Then she looks up.';
- if(caption.textContent!==line)caption.textContent=line;bar.value=time
+}
+function finish(rewind){
+ attempt++;clearTimeout(waitTimer);cancelAnimationFrame(request);running=false;
+ if(player){player.destroy();player=null}
+ music.hidden=true;music.innerHTML='<div id="song"></div>';play.disabled=false;stop.disabled=rewind;
+ if(rewind)time=0;render()
 }
 function tick(now){
  if(!running)return;
  time=Math.min(duration,silent?time+(now-previous)/1000:Math.max(0,player.getCurrentTime()-songStart));previous=now;render();
- if(time>=duration){running=false;if(!silent)player.pauseVideo();button.textContent='Replay scene';return}
- request=requestAnimationFrame(tick)
+ if(time>=duration){finish(false);return}request=requestAnimationFrame(tick)
 }
-function musicUnavailable(){silent=true;sound.disabled=true;musicStatus.textContent='YouTube audio is unavailable. The scene can play silently.';button.disabled=!imagesReady}
-function onYouTubeIframeAPIReady(){
- player=new YT.Player('song',{videoId:'iKzRIweSBLA',playerVars:{start:songStart,playsinline:1,origin:location.origin},events:{
-  onReady:()=>{ready=true;silent=false;musicStatus.textContent='';sound.disabled=false;button.disabled=!imagesReady},
-  onError:musicUnavailable,
-  onAutoplayBlocked:()=>{musicStatus.textContent='Tap play in the music player to start.'},
-  onStateChange:({data})=>{
-   if(!imagesReady||silent)return;
-   if(data===1){if(player.getCurrentTime()<songStart-.5||player.getCurrentTime()>=songStart+duration)player.seekTo(songStart,true);running=true;button.textContent='Pause';cancelAnimationFrame(request);request=requestAnimationFrame(tick)}
-   if(data===2||data===0){running=false;cancelAnimationFrame(request);button.textContent=time>=duration?'Replay scene':'Resume'}
-  }
+function begin(muted){
+ silent=muted;running=true;previous=performance.now();cancelAnimationFrame(request);request=requestAnimationFrame(tick)
+}
+function attach(token){
+ if(token!==attempt)return;
+ if(!window.YT?.Player){waitTimer=setTimeout(()=>attach(token),150);return}
+ music.hidden=false;
+ player=new YT.Player('song',{videoId:'iKzRIweSBLA',playerVars:{start:songStart,autoplay:1,playsinline:1,origin:location.origin},events:{
+ onReady:e=>{if(token===attempt)e.target.playVideo()},
+ onStateChange:({data})=>{if(token!==attempt)return;if(data===1)begin(false);if(data===2){running=false;cancelAnimationFrame(request)}},
+ onError:()=>{if(token===attempt){music.hidden=true;begin(true)}}
  }})
 }
-setTimeout(()=>{if(!ready)musicUnavailable()},10000);
-button.disabled=true;
-Promise.all(['classroom','seat-glance','stride','doorway-man','smile-detail','eye-blend','iris-matte','shore','together','lids','last-smile'].map(async name=>{let img=new Image();img.src=name+'.webp';await img.decode();assets[name]=img})).then(()=>{imagesReady=true;render();button.disabled=!(ready||silent)}).catch(()=>caption.textContent='The scene could not load. Please refresh.');
-button.onclick=()=>{
- if(running){if(!silent)player.pauseVideo();running=false;cancelAnimationFrame(request);button.textContent='Resume';return}
- if(time>=duration)time=0;
- if(silent){running=true;previous=performance.now();button.textContent='Pause';request=requestAnimationFrame(tick);return}
- player.seekTo(songStart+time,true);player.playVideo()
-};
+play.onclick=()=>{time=0;render();play.disabled=true;stop.disabled=false;attach(++attempt);const token=attempt;setTimeout(()=>{if(token===attempt&&!player&&!running){clearTimeout(waitTimer);begin(true)}},8000)};
+stop.onclick=()=>finish(true);
+Promise.all(['classroom','seat-glance','stride','doorway-man','smile-detail','eye-blend','iris-matte','shore','together','lids','last-smile'].map(async name=>{let img=new Image();img.src=name+'.webp';await img.decode();assets[name]=img})).then(()=>{render();play.disabled=false});
