@@ -1,7 +1,6 @@
 const canvas=document.querySelector('canvas'), c=canvas.getContext('2d');
 const play=document.querySelector('#play'),stop=document.querySelector('#stop'),music=document.querySelector('#music');
-const songStart=120;
-let player,attempt=0,waitTimer,silent=false;
+let attempt=0;
 const assets={}, duration=42;
 let time=0, previous=0, running=false, request=0;
 function ease(start,end){let p=Math.min(1,Math.max(0,(time-start)/(end-start)));return p*p*(3-2*p)}
@@ -82,29 +81,22 @@ function render(){
 
 }
 function finish(rewind){
- attempt++;clearTimeout(waitTimer);cancelAnimationFrame(request);running=false;
- if(player){player.destroy();player=null}
- music.hidden=true;music.innerHTML='<div id="song"></div>';play.disabled=false;stop.disabled=rewind;
- if(rewind)time=0;render()
+ attempt++;cancelAnimationFrame(request);running=false;music.pause();
+ if(rewind){music.currentTime=0;time=0}else{time=duration}
+ play.disabled=false;stop.disabled=rewind;render()
 }
-function tick(now){
+function tick(){
  if(!running)return;
- time=Math.min(duration,silent?time+(now-previous)/1000:Math.max(0,player.getCurrentTime()-songStart));previous=now;render();
- if(time>=duration){finish(false);return}request=requestAnimationFrame(tick)
+ time=Math.min(duration,music.currentTime);render();
+ if(time>=duration){finish(false);return}
+ request=requestAnimationFrame(tick)
 }
-function begin(muted){
- silent=muted;running=true;previous=performance.now();cancelAnimationFrame(request);request=requestAnimationFrame(tick)
-}
-function attach(token){
- if(token!==attempt)return;
- if(!window.YT?.Player){waitTimer=setTimeout(()=>attach(token),150);return}
- music.hidden=false;
- player=new YT.Player('song',{videoId:'iKzRIweSBLA',playerVars:{start:songStart,autoplay:1,playsinline:1,origin:location.origin},events:{
- onReady:e=>{if(token===attempt)e.target.playVideo()},
- onStateChange:({data})=>{if(token!==attempt)return;if(data===1)begin(false);if(data===2){running=false;cancelAnimationFrame(request)}},
- onError:()=>{if(token===attempt){music.hidden=true;begin(true)}}
- }})
-}
-play.onclick=()=>{time=0;render();play.disabled=true;stop.disabled=false;attach(++attempt);const token=attempt;setTimeout(()=>{if(token===attempt&&!player&&!running){clearTimeout(waitTimer);begin(true)}},8000)};
+play.onclick=async()=>{
+ const token=++attempt;music.currentTime=0;time=0;render();
+ play.disabled=true;stop.disabled=false;
+ try{await music.play();if(token===attempt){running=true;tick()}}
+ catch{if(token===attempt)finish(true)}
+};
+music.onended=()=>finish(false);
 stop.onclick=()=>finish(true);
 Promise.all(['classroom','seat-glance','stride','doorway-man','smile-detail','eye-blend','iris-matte','shore','together','lids','last-smile'].map(async name=>{let img=new Image();img.src=name+'.webp';await img.decode();assets[name]=img})).then(()=>{render();play.disabled=false});
