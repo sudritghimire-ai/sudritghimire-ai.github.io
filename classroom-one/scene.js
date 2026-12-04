@@ -1,5 +1,6 @@
 const canvas=document.querySelector('canvas'), c=canvas.getContext('2d');
 const play=document.querySelector('#play'),stop=document.querySelector('#stop'),music=document.querySelector('#music');
+const timeline=document.querySelector('.timeline'), elapsed=document.querySelector('#elapsed');
 let attempt=0;
 const assets={}, duration=42;
 let time=0, previous=0, running=false, request=0;
@@ -20,6 +21,11 @@ function future(){
 
 }
 function render(){
+ const seconds=Math.floor(time);
+ timeline.style.setProperty('--progress',(time/duration*100)+'%');
+ timeline.setAttribute('aria-valuenow',String(seconds));
+ elapsed.textContent='0:'+String(seconds).padStart(2,'0');
+ timeline.classList.toggle('playing',running);
  const ratio=Math.max(2,Math.min(3,window.devicePixelRatio||1));
  if(canvas.width!==960*ratio){canvas.width=960*ratio;canvas.height=720*ratio}
  c.setTransform(ratio,0,0,ratio,0,0);c.imageSmoothingQuality='high';

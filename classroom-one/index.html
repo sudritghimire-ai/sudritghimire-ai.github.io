@@ -1,1 +1,26 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Classroom One</title><style>*{box-sizing:border-box}body{margin:0;background:#182522;color:#fff4dc;font:16px system-ui}main{width:min(94vw,960px);margin:3vh auto}canvas{width:100%;height:auto;display:block;border-radius:8px}nav{display:flex;justify-content:center;gap:14px;margin:14px}button{background:#f3d098;color:#182522;border:0;border-radius:50%;width:48px;height:48px;display:grid;place-items:center;cursor:pointer}button:disabled{opacity:.5}#play:before{content:'';border-left:17px solid;border-top:10px solid transparent;border-bottom:10px solid transparent;margin-left:4px}#stop:before{content:'';width:16px;height:16px;background:currentColor}</style><main><canvas width="960" height="720" aria-label="Classroom One animated film"></canvas><nav><button id="play" aria-label="Play scene" title="Play scene" disabled></button><button id="stop" aria-label="Stop and rewind" title="Stop and rewind" disabled></button></nav><audio id="music" preload="auto" src="perfect.mp3"></audio></main><script src="scene.js?v=local-audio"></script></html>
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#20191b"><title>Classroom One</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;min-height:100svh;display:grid;place-items:center;padding: max(16px,env(safe-area-inset-top)) 12px max(16px,env(safe-area-inset-bottom));background:radial-gradient(ellipse at 20% 24%,#56382e 0,transparent 52%),radial-gradient(ellipse at 78% 77%,#41252e 0,transparent 54%),#191719;color:#fff1e3;font:16px system-ui}
+main{width:min(100%,960px,max(280px,calc((100svh - 130px)*1.3333)));overflow:hidden;border:1px solid #77534c;border-radius:18px;background:#2b2022;box-shadow:0 20px 65px #10080a88}
+canvas{display:block;width:100%;height:auto;aspect-ratio:4/3}
+nav{display:flex;align-items:center;gap:8px;padding:12px clamp(9px,2vw,20px);background:linear-gradient(110deg,#39272a,#251d20)}
+button{flex:none;width:44px;height:44px;border:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:#fff1df;background:transparent}
+button:focus-visible{outline:2px solid #ffd6b2;outline-offset:2px}
+#play{background:#ffd3b5;color:#342329}#play:disabled{opacity:.66}#stop:disabled{opacity:.45}
+#play:before{content:'';border-left:14px solid;border-top:8px solid transparent;border-bottom:8px solid transparent;margin-left:3px}
+#stop:before{content:'';width:13px;height:13px;border-radius:2px;background:currentColor}
+.timeline{flex:1;min-width:0;margin:0 6px;position:relative;height:5px;border-radius:5px;background:#705054}
+.fill{height:100%;width:var(--progress,0%);background:linear-gradient(90deg,#e2998f,#ffcab4);border-radius:inherit}
+.heart{position:absolute;left:var(--progress,0%);top:50%;translate:-50% -50%;color:#ffd0b9;font:20px/1 Georgia}
+.playing .heart{animation:pulse 1.25s ease-in-out infinite}
+@keyframes pulse{50%{scale:1.16}}
+@media(prefers-reduced-motion:reduce){.playing .heart{animation:none}}
+.clock{white-space:nowrap;font-size:.875rem;font-variant-numeric:tabular-nums}.total{color:#ddbeb6}
+</style>
+<main><canvas width="960" height="720" aria-label="Classroom One animated film"></canvas>
+<nav aria-label="Film player"><button id="play" aria-label="Play scene" title="Play scene" disabled></button><button id="stop" aria-label="Stop and rewind" title="Stop and rewind" disabled></button>
+<div class="timeline" role="progressbar" aria-label="Playback position in seconds" aria-valuemin="0" aria-valuemax="42" aria-valuenow="0"><div class="fill"></div><span class="heart" aria-hidden="true">♥</span></div>
+<span class="clock"><span id="elapsed">0:00</span><span class="total"> / 0:42</span></span></nav>
+<audio id="music" preload="auto" src="perfect.mp3"></audio></main><script src="scene.js?v=heart-player"></script></html>
